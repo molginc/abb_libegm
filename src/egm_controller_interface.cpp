@@ -76,7 +76,7 @@ void EGMControllerInterface::ControllerMotion::writeInputs(const wrapper::Input&
  read_condition_variable_.notify_all();
 }
 
-void EGMControllerInterface::ControllerMotion::readOutputs(wrapper::Output* p_outputs)
+bool EGMControllerInterface::ControllerMotion::readOutputs(wrapper::Output* p_outputs)
 {
   bool timed_out = false;
 
@@ -92,6 +92,8 @@ void EGMControllerInterface::ControllerMotion::readOutputs(wrapper::Output* p_ou
     copyPresent(p_outputs, outputs_);
     write_data_ready_ = false;
   }
+
+  return timed_out;
 }
 
 bool EGMControllerInterface::ControllerMotion::waitForMessage(const unsigned int timeout_ms)
@@ -187,8 +189,11 @@ const std::string& EGMControllerInterface::callback(const UDPServerData& server_
 
       if (inputs_.isFirstMessage() || inputs_.statesOk())
       {
-        // Wait for new outputs (from the external control loop), or until a timeout occurs.
-        controller_motion_.readOutputs(&outputs_.current);
+        // Wait for new outputs (from the external control loop), or until a timeout occurs, and count a timeout.
+        if (controller_motion_.readOutputs(&outputs_.current))
+        {
+          ++write_timeout_count_;
+        }
       }
     }
 

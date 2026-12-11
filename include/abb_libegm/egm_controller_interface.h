@@ -104,6 +104,14 @@ public:
    */
   unsigned int rejectedReplyCount() const { return rejected_reply_count_.load(); }
 
+  /**
+   * \brief Count the EGM messages for which the wait for new outputs from the external control loop timed out, so the
+   * reply carried the previous outputs.
+   *
+   * \return unsigned int containing the count since construction.
+   */
+  unsigned int writeTimeoutCount() const { return write_timeout_count_.load(); }
+
 private:
   /**
    * \brief Class for managing controller motion data, between the inner loop and an external control loop.
@@ -157,8 +165,10 @@ private:
      * \brief Read the current outputs (from the intermediate storage, to the inner loop).
      *
      * \param p_outputs for containing the outputs.
+     *
+     * \return bool indicating if the wait for new outputs timed out, leaving p_outputs unchanged.
      */
-    void readOutputs(wrapper::Output* p_outputs);
+    bool readOutputs(wrapper::Output* p_outputs);
 
   private:
     /**
@@ -225,6 +235,11 @@ private:
    * \brief Count of EGM messages that produced no reply, updated by callback.
    */
   std::atomic<unsigned int> rejected_reply_count_{0};
+
+  /**
+   * \brief Count of EGM messages whose wait for new outputs timed out, updated by callback.
+   */
+  std::atomic<unsigned int> write_timeout_count_{0};
 };
 
 } // end namespace egm
